@@ -1,0 +1,20 @@
+{
+  "name": "dragclashweb",
+  "version": "1.0.0",
+  "description": "Drag Clash Web — 3D low-poly drag racing with AI and real-time PvP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  }
+}
