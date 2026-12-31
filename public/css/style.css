@@ -1066,6 +1066,62 @@ button:disabled { opacity: 0.48; cursor: not-allowed; filter: grayscale(0.4); }
   animation: pulseReady 1.2s infinite;
 }
 
+/* --- Speed Lines & Wheelie/Gap Juice --- */
+.speed-lines {
+  position: fixed;
+  inset: -12%;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.22) 0deg 1.1deg,
+    transparent 1.1deg 9deg
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 42%, black 76%);
+  mask-image: radial-gradient(circle, transparent 42%, black 76%);
+  transition: opacity 0.14s ease;
+  z-index: 0;
+}
+.speed-lines.nitro {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(0, 238, 255, 0.36) 0deg 1.4deg,
+    transparent 1.4deg 8deg
+  );
+}
+.hud-gap {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(12, 20, 36, 0.8);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #e2e8f0;
+}
+.hud-gap.ahead { color: #4ade80; border-color: rgba(74,222,128,0.65); }
+.hud-gap.behind { color: #fb923c; border-color: rgba(251,146,60,0.65); }
+
+.tach-cue {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #ffe066;
+  margin-bottom: -2px;
+  min-height: 14px;
+}
+.tach-cue.hot { color: #4ade80; animation: pulseReady 0.35s infinite; }
+.hud-callout.wheelie {
+  color: #ffea00;
+  border-color: #00f0ff;
+  box-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+}
+
 /* --- Toast --- */
 .toast {
   position: fixed;

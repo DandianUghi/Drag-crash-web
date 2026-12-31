@@ -259,6 +259,37 @@ export function buildTrack(scene, trackId) {
   startLine.position.set(0, 0.015, 1.5);
   group.add(startLine);
 
+  // Launch chevrons painted past the start line
+  const chevMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.72 });
+  for (const lx of [LANE_OFFSET, -LANE_OFFSET]) {
+    for (let k = 0; k < 3; k++) {
+      const barL = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 1.35), chevMat);
+      barL.rotation.x = -Math.PI / 2;
+      barL.rotation.z = -0.65;
+      barL.position.set(lx + 0.45, 0.016, 4.6 + k * 2.2);
+      const barR = barL.clone();
+      barR.rotation.z = 0.65;
+      barR.position.set(lx - 0.45, 0.016, 4.6 + k * 2.2);
+      group.add(barL, barR);
+    }
+  }
+
+  // Waving checkered flags flanking start & finish lines
+  const flagTex = makeCheckerTexture(4, 3);
+  for (const fz of [4.5, STRIP_LEN]) {
+    for (const side of [-1, 1]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 7.2, 6), m(0xe2e8f0, { metalness: 0.6 }));
+      pole.position.set(side * 8.2, 3.6, fz);
+      const cloth = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.3, 1.4),
+        new THREE.MeshBasicMaterial({ map: flagTex, side: THREE.DoubleSide })
+      );
+      cloth.position.set(side * 9.35, 6.4, fz);
+      group.add(pole, cloth);
+      animatedProps.push({ type: 'flag', mesh: cloth, phase: side + fz });
+    }
+  }
+
   const finishLine = new THREE.Mesh(
     new THREE.PlaneGeometry(11.4, 2.6),
     new THREE.MeshBasicMaterial({ map: makeCheckerTexture(12, 2) })
@@ -510,6 +541,8 @@ export function buildTrack(scene, trackId) {
           p.mesh.rotation.z += p.speed * dt;
         } else if (p.type === 'bob') {
           p.mesh.position.y = p.baseY + Math.sin(time * 1.4 + p.phase) * 0.45;
+        } else if (p.type === 'flag') {
+          p.mesh.rotation.y = Math.sin(time * 4.5 + p.phase) * 0.28;
         }
       }
     },

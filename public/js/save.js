@@ -26,16 +26,14 @@ export function createDefaultSave() {
       color: car.defaultColor,
     };
   }
-  // Starter teaser progress so the player sees how cards unlock & upgrade right away
-  cars.bug.cards = 2; // Can upgrade immediately with starter coins!
+  // Earned start: Street Bug unlocked, small head-start cards
+  cars.bug.cards = 1;
   cars.fox.cards = 1;
-  cars.charger.cards = 1;
-  cars.supra.cards = 1;
 
   return {
     name: 'Racer',
     trophies: 0,
-    coins: 350,
+    coins: 200,
     xp: 0,
     rank: 1,
     claimedMilestones: [],
@@ -46,7 +44,7 @@ export function createDefaultSave() {
     cars,
     crates: [
       { id: 'slot0', crateId: 'wood', readyAt: Date.now() },
-      { id: 'slot1', crateId: 'silver', readyAt: Date.now() },
+      null,
       null,
       null,
     ],

@@ -139,6 +139,8 @@ class SoundEngine {
     this.engineOsc1 = null;
     this.engineOsc2 = null;
     this.nitroSource = null;
+    this.nitroFilter = null;
+    this.nitroGain = null;
     this.running = false;
   }
 
@@ -178,7 +180,38 @@ class SoundEngine {
   }
 
   launchScreech(perfect = false) {
-    this.playTone(perfect ? 520 : 320, 0.18, 'triangle', 0.08, perfect ? 980 : 190);
+    if (this.muted) return;
+    this.unlock();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Filtered noise tire chirp/burnout
+    const len = Math.floor(this.ctx.sampleRate * (perfect ? 0.42 : 0.28));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(perfect ? 1900 : 1400, now);
+    f.Q.setValueAtTime(4.5, now);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(perfect ? 0.14 : 0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + (perfect ? 0.42 : 0.28));
+    src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+    src.start(now);
+
+    if (perfect) {
+      // Sub-bass torque hook punch + bright perfect chime
+      this.playTone(135, 0.26, 'sine', 0.22, 46);
+      setTimeout(() => this.playTone(880, 0.2, 'triangle', 0.11, 1320), 40);
+    } else {
+      this.playTone(300, 0.18, 'triangle', 0.07, 190);
+    }
+  }
+
+  wheelieLand() {
+    this.playTone(95, 0.14, 'sine', 0.14, 42);
   }
 
   nitroBurst() {

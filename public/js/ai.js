@@ -11,10 +11,10 @@ export function generateAiOpponent(trackId, playerCarDef, playerLevel, trophies 
   const track = TRACK_MAP[trackId] || TRACK_MAP.shinewood;
   const playerStats = computeCarStats(playerCarDef, playerLevel);
 
-  // Target rating scales slightly around player + trophy difficulty so races feel intense & fair
-  const trophyBonus = Math.min(45, trophies * 0.06);
-  const trackFloor = trackId === 'shinewood' ? 88 : trackId === 'pier' ? 128 : trackId === 'canyon' ? 168 : 202;
-  const targetRating = Math.max(trackFloor * 0.85, playerStats.rating + (Math.random() * 18 - 8) + trophyBonus * 0.25);
+  // Slightly softer AI opponent so upgrades and clean shifts consistently pay off
+  const trophyBonus = Math.min(28, trophies * 0.032);
+  const trackFloor = trackId === 'shinewood' ? 76 : trackId === 'pier' ? 110 : trackId === 'canyon' ? 148 : 182;
+  const targetRating = Math.max(trackFloor * 0.8, playerStats.rating - (6 + Math.random() * 10) + trophyBonus * 0.25);
 
   let best = { carDef: CARS[0], level: 1, diff: Infinity };
   for (const c of CARS) {
@@ -25,7 +25,7 @@ export function generateAiOpponent(trackId, playerCarDef, playerLevel, trophies 
     }
   }
 
-  const skill = Math.max(0.55, Math.min(0.96, 0.62 + (trophies / 600) * 0.3 + Math.random() * 0.08));
+  const skill = Math.max(0.32, Math.min(0.72, 0.36 + (trophies / 1000) * 0.3 + Math.random() * 0.08));
   const color = best.carDef.colors[Math.floor(Math.random() * best.carDef.colors.length)];
   const name = AI_NAMES[Math.floor(Math.random() * AI_NAMES.length)];
 
@@ -34,10 +34,10 @@ export function generateAiOpponent(trackId, playerCarDef, playerLevel, trophies 
     name,
     color,
     skill,
-    targetLaunchRpm: 0.66 + skill * 0.17 + (Math.random() - 0.5) * 0.08,
-    reactionDelay: Math.max(0.08, 0.42 - skill * 0.28 + Math.random() * 0.08),
-    shiftPoint: 0.8 + skill * 0.11 + (Math.random() - 0.5) * 0.05,
-    nitroAt: 65 + Math.random() * 145,
+    targetLaunchRpm: 0.48 + skill * 0.26 + (Math.random() - 0.5) * 0.1,
+    reactionDelay: Math.max(0.24, 0.62 - skill * 0.38 + Math.random() * 0.12),
+    shiftPoint: 0.72 + skill * 0.16 + (Math.random() - 0.5) * 0.07,
+    nitroAt: 130 + Math.random() * 155,
     throttleOn: true,
     revHoldStarted: false,
   };

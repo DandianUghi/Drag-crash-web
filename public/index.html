@@ -79,7 +79,7 @@
 
       <div class="home-bottom-row">
         <div class="crate-bar">
-          <div class="crate-bar-title">PRIZE CRATES <span class="tiny-hint">(Instant crate after every race!)</span></div>
+          <div class="crate-bar-title">PRIZE CRATES <span class="tiny-hint">(Win races to earn instant crates!)</span></div>
           <div id="crate-slots" class="crate-slots"></div>
         </div>
         <div class="progress-shortcuts">
@@ -192,6 +192,8 @@
 
     <!-- IN-RACE HUD -->
     <section id="screen-race" class="screen">
+      <!-- Radial speed lines overlay (high speed / nitro / wheelie) -->
+      <div id="speed-lines" class="speed-lines"></div>
       <!-- Top Drag Clash progress bar -->
       <div class="race-top">
         <button id="btn-race-exit" class="icon-btn race-exit" title="Leave Race">✕</button>
@@ -216,12 +218,16 @@
         </div>
       </div>
 
+      <!-- Live gap & reaction chip -->
+      <div id="hud-gap" class="hud-gap hidden">+0.00s</div>
+
       <!-- Center Big Countdown / Callout -->
       <div id="hud-banner" class="hud-banner hidden">READY</div>
       <div id="hud-callout" class="hud-callout hidden">PERFECT!</div>
 
       <!-- Bottom-left Tachometer -->
       <div class="hud-tach-wrap">
+        <div id="tach-cue" class="tach-cue">HOLD GAS → GREEN</div>
         <svg viewBox="0 0 220 140" class="tach-svg">
           <defs>
             <linearGradient id="tachRed" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -236,6 +242,14 @@
           <path d="M 24 118 A 88 88 0 0 1 196 118" fill="none" stroke="url(#tachRed)" stroke-width="14" stroke-linecap="round" />
           <!-- Launch / Shift green highlight arc -->
           <path id="tach-zone" d="M 142 36 A 88 88 0 0 1 180 65" fill="none" stroke="#4ade80" stroke-width="20" stroke-linecap="round" opacity="0.92" />
+          <!-- Crisp RPM ticks -->
+          <g stroke="rgba(255,255,255,0.82)" stroke-width="2.5" stroke-linecap="round">
+            <line x1="36" y1="114" x2="46" y2="113" />
+            <line x1="56" y1="68" x2="64" y2="75" />
+            <line x1="110" y1="42" x2="110" y2="52" />
+            <line x1="164" y1="68" x2="156" y2="75" />
+            <line x1="184" y1="114" x2="174" y2="113" />
+          </g>
           <!-- Needle -->
           <g id="tach-needle" transform="rotate(-82 110 118)">
             <polygon points="106,118 114,118 110,24" fill="#ffffff" />

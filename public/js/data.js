@@ -2,14 +2,14 @@ export const RACE_DISTANCE = 400; // meters (displayed 1/4 mile)
 export const MAX_LEVEL = 8;
 
 // Cards required to upgrade FROM level [index] TO level [index + 1]
-export const LEVEL_CARDS = [0, 2, 4, 8, 14, 22, 32, 45];
-export const LEVEL_COINS = [0, 120, 260, 480, 800, 1300, 2000, 3200];
+export const LEVEL_CARDS = [0, 4, 8, 16, 28, 44, 65, 95];
+export const LEVEL_COINS = [0, 250, 550, 1100, 1900, 3200, 5200, 8000];
 
 export const RARITY_INFO = {
-  common: { label: 'COMMON', color: '#45b6fe', bg: '#153a57', glow: 'rgba(69,182,254,0.45)', unlockCards: 2 },
-  rare: { label: 'RARE', color: '#ff9f1c', bg: '#4f2c09', glow: 'rgba(255,159,28,0.5)', unlockCards: 3 },
-  epic: { label: 'EPIC', color: '#c45cff', bg: '#381554', glow: 'rgba(196,92,255,0.55)', unlockCards: 4 },
-  legendary: { label: 'LEGENDARY', color: '#ffd93d', bg: '#4f3a00', glow: 'rgba(255,217,61,0.65)', unlockCards: 5 },
+  common: { label: 'COMMON', color: '#45b6fe', bg: '#153a57', glow: 'rgba(69,182,254,0.45)', unlockCards: 5 },
+  rare: { label: 'RARE', color: '#ff9f1c', bg: '#4f2c09', glow: 'rgba(255,159,28,0.5)', unlockCards: 10 },
+  epic: { label: 'EPIC', color: '#c45cff', bg: '#381554', glow: 'rgba(196,92,255,0.55)', unlockCards: 18 },
+  legendary: { label: 'LEGENDARY', color: '#ffd93d', bg: '#4f3a00', glow: 'rgba(255,217,61,0.65)', unlockCards: 30 },
 };
 
 // 13 distinct stylized low-poly drag cars
@@ -233,9 +233,9 @@ export const TRACKS = [
     subtitle: 'Sunlit hillside drag strip',
     unlockTrophies: 0,
     trophyWin: 24,
-    trophyLoss: 8,
-    coinWin: 120,
-    coinLoss: 40,
+    trophyLoss: 12,
+    coinWin: 85,
+    coinLoss: 12,
     accent: '#4cc9f0',
     crateTier: 'wood',
     skyTop: 0x2f8be6,
@@ -249,11 +249,11 @@ export const TRACKS = [
     id: 'pier',
     name: 'Sunset Pier',
     subtitle: 'Golden coastal boardwalk',
-    unlockTrophies: 80,
+    unlockTrophies: 120,
     trophyWin: 28,
-    trophyLoss: 10,
-    coinWin: 190,
-    coinLoss: 60,
+    trophyLoss: 15,
+    coinWin: 135,
+    coinLoss: 18,
     accent: '#ff9f1c',
     crateTier: 'silver',
     skyTop: 0x3b4d9b,
@@ -267,11 +267,11 @@ export const TRACKS = [
     id: 'canyon',
     name: 'Red Canyon',
     subtitle: 'High-speed mesa highway',
-    unlockTrophies: 200,
+    unlockTrophies: 300,
     trophyWin: 32,
-    trophyLoss: 12,
-    coinWin: 280,
-    coinLoss: 85,
+    trophyLoss: 18,
+    coinWin: 210,
+    coinLoss: 26,
     accent: '#ff5d3b',
     crateTier: 'gold',
     skyTop: 0x1d70b8,
@@ -285,11 +285,11 @@ export const TRACKS = [
     id: 'docks',
     name: 'Neon Docks',
     subtitle: 'Twilight harbor showdown',
-    unlockTrophies: 380,
+    unlockTrophies: 550,
     trophyWin: 38,
-    trophyLoss: 14,
-    coinWin: 400,
-    coinLoss: 115,
+    trophyLoss: 22,
+    coinWin: 320,
+    coinLoss: 38,
     accent: '#c45cff',
     crateTier: 'champion',
     skyTop: 0x0f1030,
@@ -311,10 +311,10 @@ export const CRATES = {
     trim: '#7d4d20',
     durationSec: 0,
     skipCost: 0,
-    coins: [110, 170],
-    cardsTotal: 5,
+    coins: [45, 75],
+    cardsTotal: 3,
     stacks: 2,
-    rarityWeights: { common: 70, rare: 24, epic: 5, legendary: 1 },
+    rarityWeights: { common: 82, rare: 15, epic: 2.5, legendary: 0.5 },
   },
   silver: {
     id: 'silver',
@@ -323,10 +323,10 @@ export const CRATES = {
     trim: '#56697a',
     durationSec: 0,
     skipCost: 0,
-    coins: [220, 340],
-    cardsTotal: 9,
-    stacks: 3,
-    rarityWeights: { common: 46, rare: 38, epic: 13, legendary: 3 },
+    coins: [95, 145],
+    cardsTotal: 5,
+    stacks: 2,
+    rarityWeights: { common: 58, rare: 33, epic: 8, legendary: 1 },
   },
   gold: {
     id: 'gold',
@@ -335,10 +335,10 @@ export const CRATES = {
     trim: '#9e6b05',
     durationSec: 0,
     skipCost: 0,
-    coins: [400, 620],
-    cardsTotal: 14,
-    stacks: 4,
-    rarityWeights: { common: 30, rare: 42, epic: 22, legendary: 6 },
+    coins: [180, 270],
+    cardsTotal: 8,
+    stacks: 3,
+    rarityWeights: { common: 36, rare: 42, epic: 18, legendary: 4 },
   },
   champion: {
     id: 'champion',
@@ -347,10 +347,10 @@ export const CRATES = {
     trim: '#5d1888',
     durationSec: 0,
     skipCost: 0,
-    coins: [650, 980],
-    cardsTotal: 20,
+    coins: [320, 480],
+    cardsTotal: 12,
     stacks: 4,
-    rarityWeights: { common: 18, rare: 38, epic: 30, legendary: 14 },
+    rarityWeights: { common: 22, rare: 38, epic: 29, legendary: 11 },
   },
 };
 
@@ -417,11 +417,11 @@ export const MAX_RANK = 50;
 
 export const DIVISIONS = [
   { id: 'rookie', name: 'ROOKIE', min: 0, color: '#94a3b8' },
-  { id: 'street', name: 'STREET', min: 80, color: '#45b6fe' },
-  { id: 'pro', name: 'PRO', min: 200, color: '#ff9f1c' },
-  { id: 'elite', name: 'ELITE', min: 380, color: '#c45cff' },
-  { id: 'master', name: 'MASTER', min: 600, color: '#ff4d6d' },
-  { id: 'legend', name: 'LEGEND', min: 900, color: '#ffd93d' },
+  { id: 'street', name: 'STREET', min: 120, color: '#45b6fe' },
+  { id: 'pro', name: 'PRO', min: 300, color: '#ff9f1c' },
+  { id: 'elite', name: 'ELITE', min: 550, color: '#c45cff' },
+  { id: 'master', name: 'MASTER', min: 850, color: '#ff4d6d' },
+  { id: 'legend', name: 'LEGEND', min: 1250, color: '#ffd93d' },
 ];
 
 export function getDivision(trophies = 0) {
@@ -436,7 +436,7 @@ export function getDivision(trophies = 0) {
 }
 
 export function xpForLevel(rank = 1) {
-  return Math.round(75 + (Math.max(1, rank) - 1) * 40);
+  return Math.round(120 + (Math.max(1, rank) - 1) * 70);
 }
 
 export function streakMultiplier(streak = 0) {
@@ -448,23 +448,23 @@ export function streakMultiplier(streak = 0) {
 }
 
 export const TROPHY_MILESTONES = [
-  { id: 'm40', trophies: 40, label: 'Street Kickoff', coins: 250, carId: 'fox', cards: 2, crate: null },
-  { id: 'm80', trophies: 80, label: 'Pier Unlock', coins: 300, carId: 'runner', cards: 3, crate: 'silver' },
-  { id: 'm140', trophies: 140, label: 'Blower Club', coins: 500, carId: 'charger', cards: 2, crate: null },
-  { id: 'm200', trophies: 200, label: 'Canyon Unlock', coins: 600, carId: 'supra', cards: 2, crate: 'gold' },
-  { id: 'm300', trophies: 300, label: 'Boost Crew', coins: 850, carId: 'skyline', cards: 3, crate: null },
-  { id: 'm380', trophies: 380, label: 'Docks Unlock', coins: 1000, carId: 'stallion', cards: 3, crate: 'champion' },
-  { id: 'm600', trophies: 600, label: 'Master Tier', coins: 1500, carId: 'bull', cards: 3, crate: 'gold' },
-  { id: 'm900', trophies: 900, label: 'Drag Legend', coins: 2200, carId: 'funny', cards: 4, crate: 'champion' },
+  { id: 'm40', trophies: 60, label: 'Street Kickoff', coins: 220, carId: 'fox', cards: 3, crate: null },
+  { id: 'm80', trophies: 120, label: 'Pier Unlock', coins: 300, carId: 'runner', cards: 4, crate: 'silver' },
+  { id: 'm140', trophies: 220, label: 'Blower Club', coins: 480, carId: 'charger', cards: 4, crate: null },
+  { id: 'm200', trophies: 300, label: 'Canyon Unlock', coins: 600, carId: 'supra', cards: 4, crate: 'gold' },
+  { id: 'm300', trophies: 450, label: 'Boost Crew', coins: 850, carId: 'skyline', cards: 5, crate: null },
+  { id: 'm380', trophies: 550, label: 'Docks Unlock', coins: 1050, carId: 'stallion', cards: 6, crate: 'champion' },
+  { id: 'm600', trophies: 850, label: 'Master Tier', coins: 1600, carId: 'bull', cards: 6, crate: 'gold' },
+  { id: 'm900', trophies: 1250, label: 'Drag Legend', coins: 2500, carId: 'funny', cards: 8, crate: 'champion' },
 ];
 
 export const MISSION_TEMPLATES = [
-  { type: 'race', label: 'Finish 3 Races', target: 3, coins: 180, xp: 50, crate: null },
-  { type: 'win', label: 'Win 2 Races', target: 2, coins: 240, xp: 65, crate: null },
-  { type: 'pshift', label: 'Hit 4 Perfect Shifts', target: 4, coins: 260, xp: 70, crate: 'silver' },
-  { type: 'nitro', label: 'Fire Nitro 3 Times', target: 3, coins: 190, xp: 55, crate: null },
-  { type: 'plaunch', label: 'Hit 2 Perfect Launches', target: 2, coins: 250, xp: 65, crate: null },
-  { type: 'crate', label: 'Open 2 Crates', target: 2, coins: 280, xp: 75, crate: 'gold' },
-  { type: 'upgrade', label: 'Upgrade or Unlock 1 Car', target: 1, coins: 300, xp: 80, crate: null },
-  { type: 'win', label: 'Win 3 Races', target: 3, coins: 380, xp: 95, crate: 'gold' },
+  { type: 'win', label: 'Win 3 Races', target: 3, coins: 220, xp: 65, crate: null },
+  { type: 'pshift', label: 'Win w/ 8 Perfect Shifts', target: 8, coins: 280, xp: 80, crate: 'silver' },
+  { type: 'nitro', label: 'Win w/ 5 Nitro Boosts', target: 5, coins: 240, xp: 70, crate: null },
+  { type: 'win', label: 'Win 5 Races', target: 5, coins: 380, xp: 105, crate: 'gold' },
+  { type: 'plaunch', label: 'Win w/ 3 Perfect Launches', target: 3, coins: 300, xp: 85, crate: null },
+  { type: 'crate', label: 'Open 4 Won Crates', target: 4, coins: 320, xp: 90, crate: 'gold' },
+  { type: 'upgrade', label: 'Upgrade or Unlock 1 Car', target: 1, coins: 320, xp: 95, crate: null },
+  { type: 'race', label: 'Win 6 Total Races', target: 6, coins: 460, xp: 125, crate: 'champion' },
 ];

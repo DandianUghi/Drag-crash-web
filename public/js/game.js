@@ -46,6 +46,24 @@ scene.add(sunLight);
 // Keep sun shadow frustum near the action
 scene.add(sunLight.target);
 
+// Showroom pedestal ring under showcase car on Home / Garage
+const pedestal = new THREE.Group();
+const pedDisc = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.35, 3.65, 0.14, 32),
+  new THREE.MeshStandardMaterial({ color: 0x162238, roughness: 0.35, metalness: 0.65 })
+);
+pedDisc.position.y = -0.02;
+pedDisc.receiveShadow = true;
+const pedRing = new THREE.Mesh(
+  new THREE.TorusGeometry(3.45, 0.065, 8, 48),
+  new THREE.MeshBasicMaterial({ color: 0x00e5ff })
+);
+pedRing.rotation.x = Math.PI / 2;
+pedRing.position.y = 0.05;
+pedestal.add(pedDisc, pedRing);
+pedestal.position.set(0, 0, 2);
+scene.add(pedestal);
+
 // ---- Lightweight 3D Particle Pool (tire smoke, sparks, nitro streaks, victory confetti) ----
 const particles = [];
 const puffGeo = new THREE.DodecahedronGeometry(0.28, 0);
@@ -114,6 +132,8 @@ let raceResultShown = false;
 let gasHeld = false;
 let finishOrbitAngle = 0;
 let cameraShake = 0;
+let racePerfectShifts = 0;
+let raceNitrosUsed = 0;
 
 // PvP state
 let pvpRoomCode = null;
@@ -158,6 +178,8 @@ function showScreen(name) {
     progress: 'screen-progress',
   };
   if (map[name]) $(map[name]).classList.add('active');
+  const showPed = name === 'home' || name === 'garage' || name === 'pvp' || name === 'crate' || name === 'progress';
+  pedestal.visible = showPed;
   $('top-bar').style.display = name === 'race' ? 'none' : 'flex';
 }
 
@@ -656,6 +678,8 @@ function setupRaceScene({ trackId, pState, pColor, pName, pLane, oState, oColor,
   oppShiftFlash = 0;
   raceResultShown = false;
   gasHeld = false;
+  racePerfectShifts = 0;
+  raceNitrosUsed = 0;
   mode = 'staging';
   currentTrack.setTreeState('ready');
 
@@ -703,21 +727,20 @@ function showResults(outcome, youTime, oppTime) {
   let coinGain = track.coinLoss;
   let trophyDelta = -track.trophyLoss;
   let crateAwarded = null;
-  let xpGain = 22;
+  let xpGain = 8;
   let streakMult = 1.0;
-  let prevStreak = save.stats.streak || 0;
 
   if (outcome === 'win') {
     sound.victory();
     save.stats.wins += 1;
     save.stats.streak += 1;
     streakMult = streakMultiplier(save.stats.streak);
-    coinGain = Math.round((track.coinWin + (raceType === 'pvp' ? 60 : 0)) * streakMult);
+    coinGain = Math.round((track.coinWin + (raceType === 'pvp' ? 50 : 0)) * streakMult);
     trophyDelta = track.trophyWin + (raceType === 'pvp' ? 8 : 0);
-    xpGain = 52 + (raceType === 'pvp' ? 20 : 0) + Math.min(20, playerState.perfectShifts * 4);
+    xpGain = 55 + (raceType === 'pvp' ? 25 : 0) + Math.min(20, playerState.perfectShifts * 4);
     if (raceType === 'pvp') save.stats.pvpWins += 1;
-    const roll = Math.random() + (save.stats.streak >= 3 ? 0.14 : 0);
-    const cTier = roll > 0.85 ? 'champion' : roll > 0.55 ? 'gold' : track.crateTier;
+    const roll = Math.random() + (save.stats.streak >= 3 ? 0.16 : 0);
+    const cTier = roll > 0.9 ? 'champion' : roll > 0.65 ? 'gold' : track.crateTier;
     crateAwarded = CRATES[cTier];
     // Victory confetti!
     for (let i = 0; i < 32; i++) {
@@ -731,17 +754,18 @@ function showResults(outcome, youTime, oppTime) {
       );
     }
   } else if (outcome === 'tie') {
-    coinGain = Math.round((track.coinWin + track.coinLoss) * 0.5);
-    trophyDelta = 4;
-    xpGain = 36;
-    crateAwarded = CRATES[track.crateTier] || CRATES.wood;
+    coinGain = Math.round(track.coinWin * 0.45);
+    trophyDelta = 2;
+    xpGain = 22;
+    crateAwarded = CRATES.wood;
     sound.victory();
   } else {
     sound.defeat();
     save.stats.streak = 0;
-    xpGain = 24;
-    // Always award a crate after finishing a race
-    crateAwarded = CRATES.wood;
+    coinGain = track.coinLoss;
+    xpGain = 8;
+    // Crates & mission progress require winning!
+    crateAwarded = null;
   }
   lastRaceCrate = crateAwarded;
 
@@ -752,10 +776,14 @@ function showResults(outcome, youTime, oppTime) {
   const mph = msToMph(playerState.topSpeedMs);
   if (mph > save.stats.bestSpeed) save.stats.bestSpeed = mph;
 
-  // Progress missions & Racer XP
-  tickMissionEvent(save, 'race', 1);
-  if (outcome === 'win') tickMissionEvent(save, 'win', 1);
-  if (playerState.launchQuality === 'perfect') tickMissionEvent(save, 'plaunch', 1);
+  // Missions only advance when you WIN!
+  if (outcome === 'win') {
+    tickMissionEvent(save, 'race', 1);
+    tickMissionEvent(save, 'win', 1);
+    if (playerState.launchQuality === 'perfect') tickMissionEvent(save, 'plaunch', 1);
+    if (racePerfectShifts > 0) tickMissionEvent(save, 'pshift', racePerfectShifts);
+    if (raceNitrosUsed > 0) tickMissionEvent(save, 'nitro', raceNitrosUsed);
+  }
   const xpInfo = grantXp(save, xpGain);
   const claimable = countClaimableProgress(save);
   persistSave(save);
@@ -791,6 +819,9 @@ function showResults(outcome, youTime, oppTime) {
   $('res-xp-gain').textContent = `+${xpGain} XP (${xpInfo.xp}/${xpInfo.xpNeed})`;
   $('res-xp-fill').style.width = `${xpInfo.xpPct}%`;
 
+  if (outcome === 'lose') {
+    rw.innerHTML += `<span class="reward-chip">WIN TO EARN CRATE & MISSIONS!</span>`;
+  }
   const crateBtn = $('btn-res-crate');
   if (crateAwarded) {
     crateBtn.textContent = `OPEN ${crateAwarded.name.toUpperCase()} 📦`;
@@ -817,11 +848,24 @@ function doShift() {
   const res = attemptShift(playerState);
   if (res) {
     showCallout(res.label, res.kind, 0.72);
-    playerShiftFlash = 0.22;
+    playerShiftFlash = 0.24;
     sound.shiftPop(res.kind === 'perfect');
+    // Exhaust shift backfire spark burst
+    const sCol = res.kind === 'perfect' ? 0x00f0ff : 0xff9f1c;
+    const pz = playerState.x * WORLD_UNITS_PER_METER - 2.3;
+    for (let i = 0; i < (res.kind === 'perfect' ? 10 : 5); i++) {
+      spawnParticle(
+        new THREE.Vector3(playerLaneX + (Math.random() - 0.5) * 1.1, 0.48, pz),
+        new THREE.Vector3((Math.random() - 0.5) * 3, 0.8 + Math.random() * 1.8, -5 - Math.random() * 5),
+        sCol,
+        0.55,
+        0.32,
+        true
+      );
+    }
     if (res.kind === 'perfect') {
-      cameraShake = 0.16;
-      tickMissionEvent(save, 'pshift', 1);
+      cameraShake = 0.18;
+      racePerfectShifts += 1;
     }
   }
 }
@@ -832,7 +876,7 @@ function doNitro() {
     showCallout('NITRO BOOST!', 'nitro', 0.85);
     sound.nitroBurst();
     cameraShake = 0.28;
-    tickMissionEvent(save, 'nitro', 1);
+    raceNitrosUsed += 1;
   }
 }
 
@@ -1295,6 +1339,49 @@ function updateRaceHud() {
   const readyShift = mode === 'racing' && playerState.gear < playerState.stats.gears && playerState.rpm >= 0.78;
   $('btn-shift').classList.toggle('ready-glow', readyShift);
 
+  // Tach cue badge
+  const cueEl = $('tach-cue');
+  if (mode === 'staging') {
+    const inGreen = playerState.rpm >= 0.66 && playerState.rpm <= 0.89;
+    cueEl.textContent = inGreen ? '★ HOLD! PERFECT RPM ★' : playerState.rpm > 0.89 ? 'TOO HIGH! EASE OFF' : 'HOLD GAS → GREEN';
+    cueEl.className = `tach-cue ${inGreen ? 'hot' : ''}`;
+  } else if (mode === 'racing') {
+    if (readyShift) {
+      cueEl.textContent = '▲ SHIFT NOW! ▲';
+      cueEl.className = 'tach-cue hot';
+    } else if (playerState.wheelieAngle > 0.18) {
+      cueEl.textContent = '🔥 WHEELIE!';
+      cueEl.className = 'tach-cue hot';
+    } else {
+      cueEl.textContent = '';
+      cueEl.className = 'tach-cue';
+    }
+  } else {
+    cueEl.textContent = '';
+    cueEl.className = 'tach-cue';
+  }
+
+  // Live gap & reaction chip
+  const gapEl = $('hud-gap');
+  if (mode === 'racing' && playerState.launched) {
+    const diffM = playerState.x - oppState.x;
+    const avgV = Math.max(18, (playerState.v + oppState.v) * 0.5);
+    const gapSec = diffM / avgV;
+    const sign = gapSec >= 0 ? '+' : '';
+    const rt = playerState.reactionTime !== null ? ` · RT ${playerState.reactionTime.toFixed(2)}s` : '';
+    gapEl.textContent = `${sign}${gapSec.toFixed(2)}s ${gapSec >= 0 ? 'AHEAD' : 'BEHIND'}${rt}`;
+    gapEl.className = `hud-gap ${gapSec >= 0 ? 'ahead' : 'behind'}`;
+  } else {
+    gapEl.classList.add('hidden');
+  }
+
+  // Dynamic speed lines
+  const sl = $('speed-lines');
+  const mph = msToMph(playerState.v);
+  const slOpacity = mode === 'racing' ? Math.max(0, Math.min(0.92, (mph - 95) / 110 + (playerState.nitroActive ? 0.4 : 0) + (playerState.wheelieAngle > 0.2 ? 0.25 : 0))) : 0;
+  sl.style.opacity = slOpacity.toFixed(2);
+  sl.classList.toggle('nitro', playerState.nitroActive);
+
   // Nitro fill
   $('nitro-fill').style.height = `${Math.round(playerState.nitroCharge * 100)}%`;
   $('btn-nitro').classList.toggle('firing', playerState.nitroActive);
@@ -1353,6 +1440,17 @@ function tick(now) {
         net.sendTelemetry(playerState, 0);
       }
 
+      // Live burnout smoke from rear tires when revving in staging!
+      if (gasHeld && playerState.rpm > 0.55 && Math.random() < 0.45) {
+        spawnParticle(
+          new THREE.Vector3(playerLaneX + (Math.random() > 0.5 ? 0.85 : -0.85), 0.22, -1.5),
+          new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.75 + Math.random() * 0.6, -1.6 - Math.random() * 1.2),
+          0xdbeafe,
+          0.62,
+          0.55
+        );
+      }
+
       // Countdown banner & Christmas tree sync
       let cue = '';
       if (rem > 2.1) cue = 'READY';
@@ -1383,18 +1481,19 @@ function tick(now) {
             if (res) {
               stepRace(playerState, 0.001, true, 0.05);
               const q = playerState.launchQuality;
-              const lbl = q === 'perfect' ? 'PERFECT LAUNCH!' : q === 'spin' ? 'WHEELSPIN!' : q === 'early' ? 'LOW RPM LAUNCH' : 'GOOD LAUNCH!';
-              showCallout(lbl, q, 0.95);
+              const lbl = q === 'perfect' ? 'PERFECT LAUNCH · WHEELIE!' : q === 'spin' ? 'WHEELSPIN!' : q === 'early' ? 'LOW RPM LAUNCH' : 'GOOD LAUNCH!';
+              showCallout(lbl, q === 'perfect' ? 'wheelie' : q, q === 'perfect' ? 1.25 : 0.9);
               sound.launchScreech(q === 'perfect');
-              if (q === 'perfect') cameraShake = 0.24;
-              // Burst launch smoke behind rear tires!
-              for (let i = 0; i < 14; i++) {
+              if (q === 'perfect') cameraShake = 0.36;
+              // Burst launch smoke & cyan/gold sparks behind rear tires!
+              const burstCount = q === 'perfect' ? 22 : 12;
+              for (let i = 0; i < burstCount; i++) {
                 spawnParticle(
                   new THREE.Vector3(playerLaneX + (Math.random() > 0.5 ? 0.9 : -0.9), 0.25, -1.5),
-                  new THREE.Vector3((Math.random() - 0.5) * 2.5, 0.8 + Math.random() * 1.4, -3 - Math.random() * 3),
-                  q === 'perfect' ? 0xe0f7ff : 0xd1d5db,
-                  0.85,
-                  0.8
+                  new THREE.Vector3((Math.random() - 0.5) * 3.0, 0.9 + Math.random() * 1.8, -3 - Math.random() * 4),
+                  q === 'perfect' ? (i % 3 === 0 ? 0x00f0ff : 0xf0f9ff) : 0xd1d5db,
+                  q === 'perfect' ? 1.0 : 0.8,
+                  q === 'perfect' ? 0.95 : 0.72
                 );
               }
             }
@@ -1407,8 +1506,15 @@ function tick(now) {
       const wasLaunched = playerState.launched;
       stepRace(playerState, dt, gasHeld, elapsedRace);
       if (!wasLaunched && playerState.launched) {
-        sound.launchScreech(playerState.launchQuality === 'perfect');
-        showCallout(playerState.launchQuality === 'perfect' ? 'PERFECT LAUNCH!' : 'LAUNCH!', playerState.launchQuality || 'good', 0.8);
+        const isPerf = playerState.launchQuality === 'perfect';
+        sound.launchScreech(isPerf);
+        if (isPerf) cameraShake = 0.34;
+        showCallout(isPerf ? 'PERFECT LAUNCH · WHEELIE!' : 'LAUNCH!', isPerf ? 'wheelie' : playerState.launchQuality || 'good', isPerf ? 1.2 : 0.8);
+      }
+
+      if (playerState.wheelieJustLanded) {
+        sound.wheelieLand();
+        cameraShake = Math.max(cameraShake, 0.14);
       }
 
       if (raceType === 'ai') {
@@ -1425,6 +1531,29 @@ function tick(now) {
         net.sendTelemetry(playerState, elapsedRace);
       }
 
+      // Wheelie sparks scraping behind bumper / wheelie bar!
+      if (playerState.wheelieAngle > 0.16 && Math.random() < 0.88) {
+        const pz = playerState.x * WORLD_UNITS_PER_METER - 2.35;
+        spawnParticle(
+          new THREE.Vector3(playerLaneX + (Math.random() - 0.5) * 0.75, 0.18, pz),
+          new THREE.Vector3((Math.random() - 0.5) * 3.2, 0.7 + Math.random() * 1.9, -4 - Math.random() * 4),
+          Math.random() > 0.4 ? 0xffd60a : 0xff7b00,
+          0.48,
+          0.3,
+          true
+        );
+      }
+      if (oppState.wheelieAngle > 0.18 && Math.random() < 0.65) {
+        const oz = oppState.x * WORLD_UNITS_PER_METER - 2.35;
+        spawnParticle(
+          new THREE.Vector3(oppLaneX + (Math.random() - 0.5) * 0.75, 0.18, oz),
+          new THREE.Vector3((Math.random() - 0.5) * 2.6, 0.6 + Math.random() * 1.5, -4),
+          0xffbe0b,
+          0.44,
+          0.26,
+          true
+        );
+      }
       // Tire smoke during launch / nitro streaks
       if (playerState.smokeTimer > 0 && Math.random() < 0.75) {
         spawnParticle(
@@ -1484,11 +1613,15 @@ function tick(now) {
       camera.position.lerp(new THREE.Vector3(playerLaneX * 0.9, 2.75, -7.8), dt * 4);
       camera.lookAt(playerLaneX * 0.12, 1.35, 9.5);
     } else {
-      const pull = Math.min(2.6, playerState.v * 0.032) + (playerState.nitroActive ? 1.1 : 0);
-      const targetPos = new THREE.Vector3(playerLaneX * 0.58 + shakeX, 3.25 + playerState.wheelieAngle * 0.9 + shakeY, pZ - 8.2 - pull);
+      const wheelieLift = Math.max(0, playerState.wheelieAngle);
+      const pull = Math.min(2.6, playerState.v * 0.032) + (playerState.nitroActive ? 1.15 : 0) + wheelieLift * 1.4;
+      // Drop camera low & angle slightly wider during a big wheelie so the lifted nose looks heroic!
+      const camXFactor = 0.58 + Math.min(0.32, wheelieLift * 0.8);
+      const camY = Math.max(2.15, 3.25 - wheelieLift * 2.1) + shakeY;
+      const targetPos = new THREE.Vector3(playerLaneX * camXFactor + shakeX, camY, pZ - 8.2 - pull);
       camera.position.lerp(targetPos, Math.min(1, dt * 11));
-      camera.lookAt(playerLaneX * 0.16, 1.25 + playerState.wheelieAngle * 0.6, pZ + 10.5);
-      const targetFov = 58 + Math.min(16, playerState.v * 0.16) + (playerState.nitroActive ? 10 : 0);
+      camera.lookAt(playerLaneX * 0.18, 1.25 + wheelieLift * 2.2, pZ + 10.5);
+      const targetFov = 58 + Math.min(16, playerState.v * 0.16) + (playerState.nitroActive ? 11 : 0) + wheelieLift * 10;
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 7);
       camera.updateProjectionMatrix();
     }

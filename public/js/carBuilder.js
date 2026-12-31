@@ -145,7 +145,7 @@ export function buildCarMesh(carDef, colorHex) {
   const root = new THREE.Group();
   const bodyColor = colorHex || carDef.defaultColor;
   const secondaryHex = carDef.secondaryColor || '#15171c';
-  const bodyMat = mat(bodyColor, { roughness: 0.28, metalness: 0.28 });
+  const bodyMat = mat(bodyColor, { roughness: 0.21, metalness: 0.34 });
   const secMat = mat(secondaryHex, { roughness: 0.35, metalness: 0.2 });
   const darkMat = mat(0x161922, { roughness: 0.72, metalness: 0.15 });
   const glassMat = mat(0x162436, { roughness: 0.12, metalness: 0.85 });
@@ -380,6 +380,19 @@ export function buildCarMesh(carDef, colorHex) {
   const hlY = isHyper ? lowY + 0.3 : lowY + 0.42;
   addBox(chassisPivot, 0.42, 0.15, 0.08, headMat, 0.58, hlY, frontEndZ);
   addBox(chassisPivot, 0.42, 0.15, 0.08, headMat, -0.58, hlY, frontEndZ);
+  // Subtle headlight flare glow halos
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0xfff8d0,
+    transparent: true,
+    opacity: 0.28,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  for (const hx of [0.58, -0.58]) {
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(0.32, 10), haloMat);
+    halo.position.set(hx, hlY, frontEndZ + 0.06);
+    chassisPivot.add(halo);
+  }
 
   // Taillights (-Z rear)
   const rearEndZ = isFunny ? localMidZ - 2.6 : localMidZ - 2.16;
@@ -404,6 +417,7 @@ export function buildCarMesh(carDef, colorHex) {
   const api = {
     root,
     chassisPivot,
+    shadow,
     wheels: [
       { mesh: rlWheel, radius: rearR },
       { mesh: rrWheel, radius: rearR },
@@ -423,8 +437,11 @@ export function buildCarMesh(carDef, colorHex) {
       }
       // Lift front bumper upward (-X rotation around rear axle!)
       this.chassisPivot.rotation.x = -wheelieAngle;
+      // Ground shadow softens slightly under raised front end
+      this.shadow.material.opacity = Math.max(0.45, 0.82 - wheelieAngle * 0.55);
+      this.shadow.scale.y = Math.max(0.78, 1 - wheelieAngle * 0.35);
       // Subtle idle engine vibration
-      const vibe = rpm > 0.25 ? Math.sin(performance.now() * 0.065) * 0.008 * rpm : 0;
+      const vibe = rpm > 0.25 ? Math.sin(performance.now() * 0.065) * 0.01 * rpm : 0;
       this.chassisPivot.position.y = rearR + vibe;
       if (this.blowerPulley) {
         this.blowerPulley.rotation.z += dt * (4 + rpm * 22);
@@ -434,9 +451,9 @@ export function buildCarMesh(carDef, colorHex) {
       for (const f of this.flames) {
         f.wrap.visible = showFlame;
         if (showFlame) {
-          const jitter = 0.8 + Math.random() * 0.55;
-          const lenScale = nitroActive ? jitter * 1.35 : 0.65 * jitter;
-          f.wrap.scale.set(nitroActive ? 1.15 : 0.85, nitroActive ? 1.15 : 0.85, lenScale);
+          const jitter = 0.82 + Math.random() * 0.58;
+          const lenScale = nitroActive ? jitter * 1.48 : 0.72 * jitter;
+          f.wrap.scale.set(nitroActive ? 1.22 : 0.9, nitroActive ? 1.22 : 0.9, lenScale);
           f.outer.material.color.setHex(nitroActive ? 0x00d9ff : 0xff7b00);
           f.inner.material.color.setHex(nitroActive ? 0xe6ffff : 0xffe680);
         }
