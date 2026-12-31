@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Drag Clash Web</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+
+  <!-- Subtle corner watermark when in background menus -->
+  <div id="ui-layer">
+    <!-- Top Bar (visible in Home/Garage/PvP) -->
+    <header id="top-bar" class="top-bar">
+      <div class="tb-left">
+        <button id="btn-profile" class="pill profile-pill" title="Edit racer name">
+          <span class="avatar-dot">🏁</span>
+          <span id="player-name-label">Racer</span>
+        </button>
+        <div class="pill trophy-pill">
+          <span class="ico">🏆</span>
+          <span id="trophy-count">0</span>
+        </div>
+        <div class="pill coin-pill">
+          <span class="ico">💰</span>
+          <span id="coin-count">350</span>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <div id="net-pill" class="pill net-pill offline">
+          <span class="dot"></span>
+          <span id="net-label">OFFLINE</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Mute / Unmute">🔊</button>
+        <button id="btn-reset" class="icon-btn" title="Reset Save Data">↺</button>
+      </div>
+    </header>
+
+    <!-- HOME SCREEN -->
+    <section id="screen-home" class="screen active">
+      <div class="home-brand">
+        <div class="brand-badge">CLASSIC ARCADE</div>
+        <h1 class="brand-title">DRAG <span>CLASH</span></h1>
+        <div id="home-car-tag" class="home-car-tag">Street Bug · LVL 1</div>
+      </div>
+
+      <div class="home-track-bar" id="track-selector"></div>
+
+      <div class="home-actions">
+        <button id="btn-race-ai" class="btn-primary btn-xl">
+          <span class="btn-main">RACE vs AI</span>
+          <span class="btn-sub" id="home-ai-sub">Shinewood City · +120 💰</span>
+        </button>
+        <button id="btn-pvp" class="btn-pvp btn-lg">
+          <span class="btn-main">PvP ONLINE</span>
+          <span class="btn-sub">Quick Match · Rooms</span>
+        </button>
+        <button id="btn-garage" class="btn-garage btn-lg">
+          <span class="btn-main">GARAGE</span>
+          <span class="btn-sub" id="garage-sub">1 / 13 Cars</span>
+          <span id="garage-notif" class="notif-badge hidden">1</span>
+        </button>
+      </div>
+
+      <div class="crate-bar">
+        <div class="crate-bar-title">PRIZE CRATES <span class="tiny-hint">(Win races to earn cards & upgrade cars)</span></div>
+        <div id="crate-slots" class="crate-slots"></div>
+      </div>
+    </section>
+
+    <!-- GARAGE SCREEN -->
+    <section id="screen-garage" class="screen">
+      <div class="garage-shell">
+        <div class="garage-header">
+          <button id="btn-garage-back" class="btn-ghost">← BACK</button>
+          <h2>GARAGE <span id="garage-owned-count" class="accent-chip">1 / 13</span></h2>
+          <div class="garage-tip">Drag or watch preview · No tuning, collect cards to upgrade!</div>
+        </div>
+
+        <div class="garage-body">
+          <div id="car-grid" class="car-grid"></div>
+
+          <aside id="car-detail" class="car-detail">
+            <div class="cd-top">
+              <span id="cd-rarity" class="rarity-pill common">COMMON</span>
+              <span id="cd-level" class="lvl-pill">LVL 1</span>
+            </div>
+            <h3 id="cd-name">Street Bug</h3>
+            <div id="cd-rating" class="cd-rating">RATING 95</div>
+
+            <div class="cd-swatches-label">PAINT</div>
+            <div id="cd-swatches" class="cd-swatches"></div>
+
+            <div id="cd-stats" class="cd-stats"></div>
+
+            <div class="cd-card-prog">
+              <div class="prog-row">
+                <span id="cd-prog-label">CARDS TO LVL 2</span>
+                <span id="cd-prog-count">2 / 2</span>
+              </div>
+              <div class="prog-track">
+                <div id="cd-prog-fill" class="prog-fill"></div>
+              </div>
+            </div>
+
+            <div class="cd-actions">
+              <button id="btn-car-upgrade" class="btn-upgrade">UPGRADE · 120 💰</button>
+              <button id="btn-car-select" class="btn-select">SELECTED</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- PvP LOBBY MODAL -->
+    <section id="screen-pvp" class="screen modal-screen">
+      <div class="modal-card pvp-card">
+        <div class="modal-head">
+          <h2>PvP ONLINE ARENA</h2>
+          <button id="btn-pvp-close" class="icon-btn">✕</button>
+        </div>
+
+        <div id="pvp-status-banner" class="pvp-banner">Connect to race friends or random opponents live!</div>
+
+        <div id="pvp-mode-pick" class="pvp-modes">
+          <button id="btn-pvp-quick" class="btn-primary btn-block">⚡ QUICK MATCH</button>
+          <div class="pvp-room-row">
+            <button id="btn-pvp-create" class="btn-garage">CREATE ROOM</button>
+            <div class="join-box">
+              <input id="input-room-code" type="text" maxlength="5" placeholder="CODE" />
+              <button id="btn-pvp-join" class="btn-pvp">JOIN</button>
+            </div>
+          </div>
+          <div class="pvp-help">
+            Start <code>node server.js</code> and share your LAN URL or open a second browser tab on <code>http://localhost:3000</code> to test PvP!
+          </div>
+        </div>
+
+        <div id="pvp-searching" class="pvp-searching hidden">
+          <div class="spinner"></div>
+          <div class="search-text">Searching for a live challenger...</div>
+          <button id="btn-pvp-cancel" class="btn-ghost">CANCEL</button>
+        </div>
+
+        <div id="pvp-room" class="pvp-room hidden">
+          <div class="room-code-box">
+            <span>ROOM CODE</span>
+            <strong id="room-code-value">ABCD</strong>
+            <button id="btn-copy-code" class="btn-mini">COPY</button>
+          </div>
+          <div class="versus-grid">
+            <div id="pvp-you-card" class="fighter-card"></div>
+            <div class="vs-badge">VS</div>
+            <div id="pvp-opp-card" class="fighter-card waiting">Waiting for opponent...</div>
+          </div>
+          <div class="room-actions">
+            <button id="btn-pvp-ready" class="btn-primary btn-block">READY TO RACE</button>
+            <button id="btn-pvp-leave" class="btn-ghost">LEAVE ROOM</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IN-RACE HUD -->
+    <section id="screen-race" class="screen">
+      <!-- Top Drag Clash progress bar -->
+      <div class="race-top">
+        <button id="btn-race-exit" class="icon-btn race-exit" title="Leave Race">✕</button>
+        <div class="progress-panel">
+          <div class="lane-bar you-lane">
+            <span class="lane-tag" id="hud-you-name">YOU</span>
+            <div class="lane-track">
+              <div id="hud-you-pip" class="lane-pip you-pip"></div>
+              <div class="finish-flag"></div>
+            </div>
+          </div>
+          <div class="lane-bar opp-lane">
+            <span class="lane-tag opp" id="hud-opp-name">AI</span>
+            <div class="lane-track">
+              <div id="hud-opp-pip" class="lane-pip opp-pip"></div>
+              <div class="finish-flag"></div>
+            </div>
+          </div>
+        </div>
+        <div class="dist-chip">
+          <span id="hud-dist">0</span><small>/400m</small>
+        </div>
+      </div>
+
+      <!-- Center Big Countdown / Callout -->
+      <div id="hud-banner" class="hud-banner hidden">READY</div>
+      <div id="hud-callout" class="hud-callout hidden">PERFECT!</div>
+
+      <!-- Bottom-left Tachometer -->
+      <div class="hud-tach-wrap">
+        <svg viewBox="0 0 220 140" class="tach-svg">
+          <defs>
+            <linearGradient id="tachRed" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="68%" stop-color="#22c55e" />
+              <stop offset="88%" stop-color="#f59e0b" />
+              <stop offset="100%" stop-color="#ef4444" />
+            </linearGradient>
+          </defs>
+          <!-- Outer gauge arc -->
+          <path d="M 24 118 A 88 88 0 0 1 196 118" fill="none" stroke="rgba(10,16,28,0.82)" stroke-width="26" stroke-linecap="round" />
+          <path d="M 24 118 A 88 88 0 0 1 196 118" fill="none" stroke="url(#tachRed)" stroke-width="14" stroke-linecap="round" />
+          <!-- Launch / Shift green highlight arc -->
+          <path id="tach-zone" d="M 142 36 A 88 88 0 0 1 180 65" fill="none" stroke="#4ade80" stroke-width="20" stroke-linecap="round" opacity="0.92" />
+          <!-- Needle -->
+          <g id="tach-needle" transform="rotate(-82 110 118)">
+            <polygon points="106,118 114,118 110,24" fill="#ffffff" />
+            <circle cx="110" cy="118" r="10" fill="#ff595e" stroke="#ffffff" stroke-width="3" />
+          </g>
+        </svg>
+        <div class="tach-readout">
+          <div class="gear-box">
+            <small>GEAR</small>
+            <span id="hud-gear">1</span>
+          </div>
+          <div class="speed-box">
+            <span id="hud-speed">0</span>
+            <small>MPH</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-center Controls hint -->
+      <div id="hud-hint" class="hud-hint">HOLD <b>W / GAS</b> TO REV · <b>SPACE</b> SHIFT · <b>N / SHIFT</b> NITRO</div>
+
+      <!-- Bottom-right Tactile Controls (Drag Clash style) -->
+      <div class="hud-controls">
+        <button id="btn-nitro" class="ctrl-nitro" type="button">
+          <div id="nitro-fill" class="nitro-fill"></div>
+          <span class="ctrl-label">NITRO</span>
+          <small>[N]</small>
+        </button>
+        <button id="btn-shift" class="ctrl-shift" type="button">
+          <span class="shift-arrow">▲</span>
+          <span class="ctrl-label">SHIFT</span>
+          <small>[SPACE]</small>
+        </button>
+        <button id="btn-gas" class="ctrl-gas" type="button">
+          <span class="pedal-ribs"></span>
+          <span class="ctrl-label">GAS</span>
+          <small>[HOLD W]</small>
+        </button>
+      </div>
+    </section>
+
+    <!-- POST-RACE RESULT MODAL -->
+    <section id="screen-result" class="screen modal-screen">
+      <div class="modal-card result-card">
+        <div id="res-banner" class="res-banner win">VICTORY!</div>
+        <div class="res-times">
+          <div class="res-col">
+            <small id="res-you-name">YOU</small>
+            <strong id="res-you-time">9.412s</strong>
+          </div>
+          <div class="res-vs">VS</div>
+          <div class="res-col">
+            <small id="res-opp-name">AI</small>
+            <strong id="res-opp-time">9.884s</strong>
+          </div>
+        </div>
+        <div class="res-metrics">
+          <div><small>TOP SPEED</small><span id="res-speed">142 MPH</span></div>
+          <div><small>REACTION</small><span id="res-react">0.12s</span></div>
+          <div><small>PERFECT SHIFTS</small><span id="res-shifts">4</span></div>
+          <div><small>WHEELIE</small><span id="res-wheelie">48m</span></div>
+        </div>
+        <div id="res-rewards" class="res-rewards"></div>
+        <div class="res-actions">
+          <button id="btn-res-crate" class="btn-upgrade hidden">OPEN CRATE</button>
+          <button id="btn-res-rematch" class="btn-primary">RACE AGAIN</button>
+          <button id="btn-res-garage" class="btn-garage">GARAGE</button>
+          <button id="btn-res-home" class="btn-ghost">HOME</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRATE OPENING MODAL -->
+    <section id="screen-crate" class="screen modal-screen">
+      <div class="modal-card crate-modal">
+        <h2 id="crate-modal-title">GOLD CRATE</h2>
+        <div id="crate-stage" class="crate-stage">
+          <div id="crate-box" class="crate-box">📦</div>
+          <div id="crate-tap-hint" class="crate-tap-hint">TAP TO OPEN!</div>
+        </div>
+        <div id="crate-rewards" class="crate-rewards hidden"></div>
+        <button id="btn-crate-done" class="btn-primary hidden">CLAIM</button>
+      </div>
+    </section>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
