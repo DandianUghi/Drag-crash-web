@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
-import { CARS, CAR_MAP, TRACKS, TRACK_MAP, CRATES, RARITY_INFO, RACE_DISTANCE, rollCrateReward } from './data.js';
-import { loadSave, persistSave, resetSave, getCarRequirement, countUpgradeableCars, awardCrate, applyCrateReward, upgradeOrUnlockCar } from './save.js';
+import { CARS, CAR_MAP, TRACKS, TRACK_MAP, CRATES, RARITY_INFO, RACE_DISTANCE, TROPHY_MILESTONES, rollCrateReward, getDivision, xpForLevel, streakMultiplier } from './data.js';
+import { loadSave, persistSave, resetSave, getCarRequirement, countUpgradeableCars, awardCrate, applyCrateReward, upgradeOrUnlockCar, grantXp, tickMissionEvent, countClaimableProgress, claimMission, claimMilestone } from './save.js';
 import { WORLD_UNITS_PER_METER, computeCarStats, createRacerState, stepStaging, stepRace, attemptShift, triggerNitro, msToMph } from './physics.js';
 import { generateAiOpponent, stepAiStaging, stepAiRace } from './ai.js';
 import { buildCarMesh } from './carBuilder.js';
@@ -145,7 +145,7 @@ function showCallout(text, kind = 'good', dur = 0.85) {
 
 function showScreen(name) {
   currentScreen = name;
-  ['screen-home', 'screen-garage', 'screen-pvp', 'screen-race', 'screen-result', 'screen-crate'].forEach((id) => {
+  ['screen-home', 'screen-garage', 'screen-pvp', 'screen-race', 'screen-result', 'screen-crate', 'screen-progress'].forEach((id) => {
     $(id).classList.remove('active');
   });
   const map = {
@@ -155,6 +155,7 @@ function showScreen(name) {
     race: 'screen-race',
     result: 'screen-result',
     crate: 'screen-crate',
+    progress: 'screen-progress',
   };
   if (map[name]) $(map[name]).classList.add('active');
   $('top-bar').style.display = name === 'race' ? 'none' : 'flex';
@@ -216,6 +217,15 @@ function updateTopBar() {
   $('trophy-count').textContent = save.trophies;
   $('coin-count').textContent = save.coins;
   $('btn-mute').textContent = save.muted ? '🔇' : '🔊';
+
+  const div = getDivision(save.trophies);
+  const badge = $('div-badge');
+  badge.textContent = div.current.name;
+  badge.style.background = div.current.color;
+  $('rank-label').textContent = `LVL ${save.rank || 1}`;
+  const need = xpForLevel(save.rank || 1);
+  $('mini-xp-fill').style.width = `${Math.min(100, Math.round(((save.xp || 0) / need) * 100))}%`;
+
   const netPill = $('net-pill');
   if (net.connected) {
     netPill.classList.add('online');
@@ -315,6 +325,44 @@ function renderHome() {
     badge.classList.remove('hidden');
   } else {
     badge.classList.add('hidden');
+  }
+
+  // Division progress bar & Win Streak tag
+  const div = getDivision(save.trophies);
+  $('dp-label').textContent = div.next ? `${div.current.name} → ${div.next.name}` : `${div.current.name} (MAX TIER)`;
+  $('dp-count').textContent = div.next ? `${save.trophies} / ${div.next.min} 🏆` : `${save.trophies} 🏆`;
+  $('dp-fill').style.width = `${div.pct}%`;
+
+  const streakTag = $('home-streak-tag');
+  const streak = save.stats.streak || 0;
+  if (streak >= 2) {
+    const pctBonus = Math.round((streakMultiplier(streak) - 1) * 100);
+    streakTag.textContent = `🔥 ${streak} WIN STREAK · +${pctBonus}% COINS`;
+    streakTag.classList.remove('hidden');
+  } else {
+    streakTag.classList.add('hidden');
+  }
+
+  // Missions & Trophy Road badges
+  const claimable = countClaimableProgress(save);
+  const mBadge = $('missions-notif');
+  if (claimable.missionsReady > 0) {
+    mBadge.textContent = claimable.missionsReady;
+    mBadge.classList.remove('hidden');
+    $('missions-sub').textContent = `${claimable.missionsReady} Ready!`;
+  } else {
+    mBadge.classList.add('hidden');
+    $('missions-sub').textContent = `${(save.missions || []).length} Active`;
+  }
+  const rBadge = $('road-notif');
+  const nextMs = TROPHY_MILESTONES.find((m) => !(save.claimedMilestones || []).includes(m.id));
+  if (claimable.milestonesReady > 0) {
+    rBadge.textContent = claimable.milestonesReady;
+    rBadge.classList.remove('hidden');
+    $('road-sub').textContent = `${claimable.milestonesReady} Ready!`;
+  } else {
+    rBadge.classList.add('hidden');
+    $('road-sub').textContent = nextMs ? `Next: ${nextMs.trophies} 🏆` : 'All Claimed!';
   }
 
   renderTrackSelector();
@@ -494,6 +542,7 @@ function revealCrate() {
   const reward = pendingCrateReward;
   pendingCrateReward = null;
   const unlockedNow = applyCrateReward(save, reward);
+  tickMissionEvent(save, 'crate', 1);
   sound.cardReveal('rare');
 
   $('crate-stage').classList.add('hidden');
@@ -654,15 +703,20 @@ function showResults(outcome, youTime, oppTime) {
   let coinGain = track.coinLoss;
   let trophyDelta = -track.trophyLoss;
   let crateAwarded = null;
+  let xpGain = 22;
+  let streakMult = 1.0;
+  let prevStreak = save.stats.streak || 0;
 
   if (outcome === 'win') {
     sound.victory();
-    coinGain = track.coinWin + (raceType === 'pvp' ? 60 : 0);
-    trophyDelta = track.trophyWin + (raceType === 'pvp' ? 8 : 0);
     save.stats.wins += 1;
     save.stats.streak += 1;
+    streakMult = streakMultiplier(save.stats.streak);
+    coinGain = Math.round((track.coinWin + (raceType === 'pvp' ? 60 : 0)) * streakMult);
+    trophyDelta = track.trophyWin + (raceType === 'pvp' ? 8 : 0);
+    xpGain = 52 + (raceType === 'pvp' ? 20 : 0) + Math.min(20, playerState.perfectShifts * 4);
     if (raceType === 'pvp') save.stats.pvpWins += 1;
-    const roll = Math.random();
+    const roll = Math.random() + (save.stats.streak >= 3 ? 0.14 : 0);
     const cTier = roll > 0.85 ? 'champion' : roll > 0.55 ? 'gold' : track.crateTier;
     crateAwarded = CRATES[cTier];
     // Victory confetti!
@@ -679,11 +733,13 @@ function showResults(outcome, youTime, oppTime) {
   } else if (outcome === 'tie') {
     coinGain = Math.round((track.coinWin + track.coinLoss) * 0.5);
     trophyDelta = 4;
+    xpGain = 36;
     crateAwarded = CRATES[track.crateTier] || CRATES.wood;
     sound.victory();
   } else {
     sound.defeat();
     save.stats.streak = 0;
+    xpGain = 24;
     // Always award a crate after finishing a race
     crateAwarded = CRATES.wood;
   }
@@ -695,6 +751,13 @@ function showResults(outcome, youTime, oppTime) {
   if (!save.stats.bestTime || youTime < save.stats.bestTime) save.stats.bestTime = youTime;
   const mph = msToMph(playerState.topSpeedMs);
   if (mph > save.stats.bestSpeed) save.stats.bestSpeed = mph;
+
+  // Progress missions & Racer XP
+  tickMissionEvent(save, 'race', 1);
+  if (outcome === 'win') tickMissionEvent(save, 'win', 1);
+  if (playerState.launchQuality === 'perfect') tickMissionEvent(save, 'plaunch', 1);
+  const xpInfo = grantXp(save, xpGain);
+  const claimable = countClaimableProgress(save);
   persistSave(save);
 
   const ban = $('res-banner');
@@ -711,9 +774,22 @@ function showResults(outcome, youTime, oppTime) {
 
   const rw = $('res-rewards');
   rw.innerHTML = `<span class="reward-chip">+${coinGain} 💰</span><span class="reward-chip">${trophyDelta >= 0 ? '+' : ''}${trophyDelta} 🏆</span>`;
+  if (outcome === 'win' && save.stats.streak >= 2) {
+    rw.innerHTML += `<span class="reward-chip">🔥 ${save.stats.streak} STREAK (${streakMult}x)</span>`;
+  }
   if (crateAwarded) {
     rw.innerHTML += `<span class="reward-chip">📦 ${crateAwarded.name} READY!</span>`;
   }
+  if (xpInfo.leveledUp) {
+    rw.innerHTML += `<span class="reward-chip">⭐ LVL ${xpInfo.newRank}! (+${xpInfo.bonusCoins} 💰)</span>`;
+  }
+  if (claimable.total > 0) {
+    rw.innerHTML += `<span class="reward-chip">🎯 ${claimable.total} REWARD${claimable.total > 1 ? 'S' : ''} READY</span>`;
+  }
+
+  $('res-rank-label').textContent = xpInfo.leveledUp ? `LEVEL UP! → LVL ${xpInfo.newRank}` : `RACER LVL ${save.rank}`;
+  $('res-xp-gain').textContent = `+${xpGain} XP (${xpInfo.xp}/${xpInfo.xpNeed})`;
+  $('res-xp-fill').style.width = `${xpInfo.xpPct}%`;
 
   const crateBtn = $('btn-res-crate');
   if (crateAwarded) {
@@ -743,7 +819,10 @@ function doShift() {
     showCallout(res.label, res.kind, 0.72);
     playerShiftFlash = 0.22;
     sound.shiftPop(res.kind === 'perfect');
-    if (res.kind === 'perfect') cameraShake = 0.16;
+    if (res.kind === 'perfect') {
+      cameraShake = 0.16;
+      tickMissionEvent(save, 'pshift', 1);
+    }
   }
 }
 
@@ -753,6 +832,7 @@ function doNitro() {
     showCallout('NITRO BOOST!', 'nitro', 0.85);
     sound.nitroBurst();
     cameraShake = 0.28;
+    tickMissionEvent(save, 'nitro', 1);
   }
 }
 
@@ -808,6 +888,7 @@ $('btn-garage-back').addEventListener('click', () => {
 $('btn-car-upgrade').addEventListener('click', () => {
   const res = upgradeOrUnlockCar(save, garageCarId);
   if (res.ok) {
+    tickMissionEvent(save, 'upgrade', 1);
     sound.upgrade();
     showToast(res.unlocked ? `${CAR_MAP[garageCarId].name} UNLOCKED!` : `${CAR_MAP[garageCarId].name} upgraded to LVL ${res.level}!`);
     if (res.unlocked) {
@@ -833,11 +914,98 @@ $('btn-crate-done').addEventListener('click', () => {
   updateTopBar();
   if (crateReturnScreen === 'result') {
     showScreen('result');
+  } else if (crateReturnScreen === 'progress') {
+    renderProgressModal();
+    showScreen('progress');
   } else {
     renderHome();
     showScreen('home');
   }
 });
+
+// ---- PROGRESSION MODAL (MISSIONS & TROPHY ROAD) ----
+let progressTab = 'missions';
+
+function openProgressModal(tab = 'missions') {
+  progressTab = tab;
+  renderProgressModal();
+  showScreen('progress');
+}
+
+function renderProgressModal() {
+  updateTopBar();
+  $('tab-missions').classList.toggle('active', progressTab === 'missions');
+  $('tab-road').classList.toggle('active', progressTab === 'road');
+  $('panel-missions').classList.toggle('hidden', progressTab !== 'missions');
+  $('panel-road').classList.toggle('hidden', progressTab !== 'road');
+
+  // Render active missions
+  const mWrap = $('panel-missions');
+  mWrap.innerHTML = '';
+  (save.missions || []).forEach((m, idx) => {
+    const ready = m.progress >= m.target;
+    const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+    const el = document.createElement('div');
+    el.className = `prog-item ${ready ? 'ready' : ''}`;
+    el.innerHTML = `
+      <div class="pi-info">
+        <div class="pi-title">${m.label} (${m.progress}/${m.target})</div>
+        <div class="pi-reward">+${m.coins} 💰 · +${m.xp} XP${m.crate ? ` · 📦 ${CRATES[m.crate].name}` : ''}</div>
+        <div class="pi-bar"><div class="pi-fill" style="width:${pct}%"></div></div>
+      </div>
+      <button class="pi-btn ${ready ? 'claim' : ''}" ${ready ? '' : 'disabled'}>${ready ? 'CLAIM!' : `${pct}%`}</button>
+    `;
+    if (ready) {
+      el.querySelector('button').addEventListener('click', () => {
+        const res = claimMission(save, idx);
+        if (!res) return;
+        sound.upgrade();
+        showToast(res.xpInfo.leveledUp ? `Mission claimed! LEVEL UP → LVL ${res.xpInfo.newRank}!` : `Claimed +${res.coins} coins & +${res.xp} XP!`);
+        if (res.crateId) startCrateOpening(res.crateId, 'progress');
+        else renderProgressModal();
+      });
+    }
+    mWrap.appendChild(el);
+  });
+
+  // Render Trophy Road
+  const rWrap = $('panel-road');
+  rWrap.innerHTML = '';
+  for (const ms of TROPHY_MILESTONES) {
+    const claimed = (save.claimedMilestones || []).includes(ms.id);
+    const unlocked = save.trophies >= ms.trophies;
+    const ready = unlocked && !claimed;
+    const carDef = ms.carId ? CAR_MAP[ms.carId] : null;
+    const el = document.createElement('div');
+    el.className = `prog-item ${ready ? 'ready' : ''} ${claimed ? 'claimed' : ''}`;
+    el.innerHTML = `
+      <div class="pi-info">
+        <div class="pi-title">${ms.trophies} 🏆 · ${ms.label}</div>
+        <div class="pi-reward">+${ms.coins} 💰${carDef ? ` · +${ms.cards} ${carDef.shortName} Cards` : ''}${ms.crate ? ` · 📦 ${CRATES[ms.crate].name}` : ''}</div>
+      </div>
+      <button class="pi-btn ${ready ? 'claim' : ''}" ${ready ? '' : 'disabled'}>${claimed ? 'DONE ✓' : ready ? 'CLAIM!' : `${save.trophies}/${ms.trophies}`}</button>
+    `;
+    if (ready) {
+      el.querySelector('button').addEventListener('click', () => {
+        const res = claimMilestone(save, ms.id);
+        if (!res) return;
+        sound.upgrade();
+        showToast(res.unlockedCar ? `Unlocked ${res.unlockedCar}!` : `Claimed ${ms.label} rewards!`);
+        if (res.crateId) startCrateOpening(res.crateId, 'progress');
+        else renderProgressModal();
+      });
+    }
+    rWrap.appendChild(el);
+  }
+}
+
+$('btn-rank-pill').addEventListener('click', () => { sound.click(); openProgressModal('missions'); });
+$('home-div-card').addEventListener('click', () => { sound.click(); openProgressModal('road'); });
+$('btn-open-missions').addEventListener('click', () => { sound.click(); openProgressModal('missions'); });
+$('btn-open-road').addEventListener('click', () => { sound.click(); openProgressModal('road'); });
+$('btn-progress-close').addEventListener('click', () => { sound.click(); renderHome(); showScreen('home'); });
+$('tab-missions').addEventListener('click', () => { sound.click(); progressTab = 'missions'; renderProgressModal(); });
+$('tab-road').addEventListener('click', () => { sound.click(); progressTab = 'road'; renderProgressModal(); });
 
 $('btn-mute').addEventListener('click', () => {
   save.muted = !save.muted;
@@ -1159,7 +1327,7 @@ function tick(now) {
 
   if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - dt * 1.4);
 
-  if (currentScreen === 'home' || currentScreen === 'garage' || currentScreen === 'pvp' || currentScreen === 'crate') {
+  if (currentScreen === 'home' || currentScreen === 'garage' || currentScreen === 'pvp' || currentScreen === 'crate' || currentScreen === 'progress') {
     if (lastGarageDragX === null) showcaseAngle += dt * 0.28;
     const dist = currentScreen === 'garage' ? 6.8 : 7.6;
     const camX = Math.sin(showcaseAngle) * dist;

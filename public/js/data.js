@@ -411,3 +411,60 @@ export function rollCrateReward(crateId, save) {
 
   return { crateId: def.id, coins, cardBundles };
 }
+
+// ---- Progression: Divisions, XP, Win Streaks, Trophy Road & Missions ----
+export const MAX_RANK = 50;
+
+export const DIVISIONS = [
+  { id: 'rookie', name: 'ROOKIE', min: 0, color: '#94a3b8' },
+  { id: 'street', name: 'STREET', min: 80, color: '#45b6fe' },
+  { id: 'pro', name: 'PRO', min: 200, color: '#ff9f1c' },
+  { id: 'elite', name: 'ELITE', min: 380, color: '#c45cff' },
+  { id: 'master', name: 'MASTER', min: 600, color: '#ff4d6d' },
+  { id: 'legend', name: 'LEGEND', min: 900, color: '#ffd93d' },
+];
+
+export function getDivision(trophies = 0) {
+  let idx = 0;
+  for (let i = 0; i < DIVISIONS.length; i++) {
+    if (trophies >= DIVISIONS[i].min) idx = i;
+  }
+  const current = DIVISIONS[idx];
+  const next = DIVISIONS[idx + 1] || null;
+  const pct = next ? Math.min(100, Math.round(((trophies - current.min) / (next.min - current.min)) * 100)) : 100;
+  return { current, next, pct };
+}
+
+export function xpForLevel(rank = 1) {
+  return Math.round(75 + (Math.max(1, rank) - 1) * 40);
+}
+
+export function streakMultiplier(streak = 0) {
+  if (streak >= 5) return 2.0;
+  if (streak === 4) return 1.75;
+  if (streak === 3) return 1.5;
+  if (streak === 2) return 1.25;
+  return 1.0;
+}
+
+export const TROPHY_MILESTONES = [
+  { id: 'm40', trophies: 40, label: 'Street Kickoff', coins: 250, carId: 'fox', cards: 2, crate: null },
+  { id: 'm80', trophies: 80, label: 'Pier Unlock', coins: 300, carId: 'runner', cards: 3, crate: 'silver' },
+  { id: 'm140', trophies: 140, label: 'Blower Club', coins: 500, carId: 'charger', cards: 2, crate: null },
+  { id: 'm200', trophies: 200, label: 'Canyon Unlock', coins: 600, carId: 'supra', cards: 2, crate: 'gold' },
+  { id: 'm300', trophies: 300, label: 'Boost Crew', coins: 850, carId: 'skyline', cards: 3, crate: null },
+  { id: 'm380', trophies: 380, label: 'Docks Unlock', coins: 1000, carId: 'stallion', cards: 3, crate: 'champion' },
+  { id: 'm600', trophies: 600, label: 'Master Tier', coins: 1500, carId: 'bull', cards: 3, crate: 'gold' },
+  { id: 'm900', trophies: 900, label: 'Drag Legend', coins: 2200, carId: 'funny', cards: 4, crate: 'champion' },
+];
+
+export const MISSION_TEMPLATES = [
+  { type: 'race', label: 'Finish 3 Races', target: 3, coins: 180, xp: 50, crate: null },
+  { type: 'win', label: 'Win 2 Races', target: 2, coins: 240, xp: 65, crate: null },
+  { type: 'pshift', label: 'Hit 4 Perfect Shifts', target: 4, coins: 260, xp: 70, crate: 'silver' },
+  { type: 'nitro', label: 'Fire Nitro 3 Times', target: 3, coins: 190, xp: 55, crate: null },
+  { type: 'plaunch', label: 'Hit 2 Perfect Launches', target: 2, coins: 250, xp: 65, crate: null },
+  { type: 'crate', label: 'Open 2 Crates', target: 2, coins: 280, xp: 75, crate: 'gold' },
+  { type: 'upgrade', label: 'Upgrade or Unlock 1 Car', target: 1, coins: 300, xp: 80, crate: null },
+  { type: 'win', label: 'Win 3 Races', target: 3, coins: 380, xp: 95, crate: 'gold' },
+];

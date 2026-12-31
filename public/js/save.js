@@ -1,6 +1,20 @@
-import { CARS, RARITY_INFO, LEVEL_CARDS, LEVEL_COINS, MAX_LEVEL, CRATES } from './data.js';
+import { CARS, RARITY_INFO, LEVEL_CARDS, LEVEL_COINS, MAX_LEVEL, MAX_RANK, CRATES, MISSION_TEMPLATES, TROPHY_MILESTONES, xpForLevel } from './data.js';
 
 const SAVE_KEY = 'drag_clash_web_v1';
+
+function buildMission(templateIdx) {
+  const tpl = MISSION_TEMPLATES[templateIdx % MISSION_TEMPLATES.length];
+  return {
+    id: `ms_${templateIdx}_${Date.now().toString(36)}`,
+    type: tpl.type,
+    label: tpl.label,
+    target: tpl.target,
+    progress: 0,
+    coins: tpl.coins,
+    xp: tpl.xp,
+    crate: tpl.crate || null,
+  };
+}
 
 export function createDefaultSave() {
   const cars = {};
@@ -22,6 +36,11 @@ export function createDefaultSave() {
     name: 'Racer',
     trophies: 0,
     coins: 350,
+    xp: 0,
+    rank: 1,
+    claimedMilestones: [],
+    missions: [buildMission(0), buildMission(1), buildMission(2)],
+    missionCycle: 3,
     selectedCar: 'bug',
     selectedTrack: 'shinewood',
     cars,
@@ -63,6 +82,13 @@ export function loadSave() {
     } else {
       merged.crates = merged.crates.map((s) => (s ? { ...s, readyAt: Math.min(s.readyAt || 0, Date.now()) } : null));
     }
+    if (!Array.isArray(merged.claimedMilestones)) merged.claimedMilestones = [];
+    if (!Array.isArray(merged.missions) || merged.missions.length !== 3) {
+      merged.missions = [buildMission(0), buildMission(1), buildMission(2)];
+      merged.missionCycle = 3;
+    }
+    merged.rank = Math.max(1, Math.min(MAX_RANK, Number(merged.rank) || 1));
+    merged.xp = Math.max(0, Number(merged.xp) || 0);
     if (!merged.cars[merged.selectedCar]?.unlocked) {
       merged.selectedCar = 'bug';
     }
@@ -172,4 +198,77 @@ export function upgradeOrUnlockCar(save, carId) {
   st.level += 1;
   persistSave(save);
   return { ok: true, unlocked: false, level: st.level };
+}
+
+export function grantXp(save, amount) {
+  let leveledUp = false;
+  let bonusCoins = 0;
+  save.xp = (save.xp || 0) + Math.max(0, Math.round(amount));
+  while (save.rank < MAX_RANK && save.xp >= xpForLevel(save.rank)) {
+    save.xp -= xpForLevel(save.rank);
+    save.rank += 1;
+    leveledUp = true;
+    bonusCoins += 100 + save.rank * 25;
+  }
+  if (bonusCoins > 0) save.coins += bonusCoins;
+  const need = xpForLevel(save.rank);
+  persistSave(save);
+  return { leveledUp, newRank: save.rank, bonusCoins, xp: save.xp, xpNeed: need, xpPct: Math.min(100, Math.round((save.xp / need) * 100)) };
+}
+
+export function tickMissionEvent(save, type, inc = 1) {
+  const completed = [];
+  if (!Array.isArray(save.missions)) return completed;
+  for (const m of save.missions) {
+    if (m.type === type && m.progress < m.target) {
+      m.progress = Math.min(m.target, m.progress + inc);
+      if (m.progress >= m.target) completed.push(m.label);
+    }
+  }
+  persistSave(save);
+  return completed;
+}
+
+export function countClaimableProgress(save) {
+  const missionsReady = (save.missions || []).filter((m) => m.progress >= m.target).length;
+  const milestonesReady = TROPHY_MILESTONES.filter(
+    (ms) => save.trophies >= ms.trophies && !(save.claimedMilestones || []).includes(ms.id)
+  ).length;
+  return { missionsReady, milestonesReady, total: missionsReady + milestonesReady };
+}
+
+export function claimMission(save, idx) {
+  const m = save.missions?.[idx];
+  if (!m || m.progress < m.target) return null;
+  save.coins += m.coins;
+  const xpInfo = grantXp(save, m.xp);
+  const crateId = m.crate || null;
+  save.missions[idx] = buildMission(save.missionCycle || 0);
+  save.missionCycle = (save.missionCycle || 0) + 1;
+  persistSave(save);
+  return { coins: m.coins, xp: m.xp, crateId, xpInfo };
+}
+
+export function claimMilestone(save, milestoneId) {
+  const ms = TROPHY_MILESTONES.find((t) => t.id === milestoneId);
+  if (!ms || save.trophies < ms.trophies) return null;
+  if ((save.claimedMilestones || []).includes(ms.id)) return null;
+  save.claimedMilestones.push(ms.id);
+  save.coins += ms.coins;
+  let unlockedCar = null;
+  if (ms.carId && ms.cards > 0 && save.cars[ms.carId]) {
+    const st = save.cars[ms.carId];
+    st.cards += ms.cards;
+    const carDef = CARS.find((c) => c.id === ms.carId);
+    const needUnlock = RARITY_INFO[carDef.rarity].unlockCards;
+    if (!st.unlocked && st.cards >= needUnlock) {
+      st.unlocked = true;
+      st.cards -= needUnlock;
+      st.level = 1;
+      unlockedCar = carDef.name;
+    }
+  }
+  const xpInfo = grantXp(save, 60);
+  persistSave(save);
+  return { milestone: ms, unlockedCar, crateId: ms.crate || null, xpInfo };
 }

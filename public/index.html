@@ -26,6 +26,11 @@
           <span class="ico">💰</span>
           <span id="coin-count">350</span>
         </div>
+        <button id="btn-rank-pill" class="pill rank-pill" title="Open Missions & Trophy Road">
+          <span id="div-badge" class="div-dot">ROOKIE</span>
+          <span id="rank-label">LVL 1</span>
+          <span class="mini-xp"><span id="mini-xp-fill"></span></span>
+        </button>
       </div>
 
       <div class="tb-right">
@@ -44,6 +49,14 @@
         <div class="brand-badge">CLASSIC ARCADE</div>
         <h1 class="brand-title">DRAG <span>CLASH</span></h1>
         <div id="home-car-tag" class="home-car-tag">Street Bug · LVL 1</div>
+        <div id="home-streak-tag" class="streak-tag hidden">🔥 2 WIN STREAK · +25% COINS</div>
+        <div class="div-prog-card" id="home-div-card">
+          <div class="dp-top">
+            <span id="dp-label">ROOKIE → STREET</span>
+            <span id="dp-count">0 / 80 🏆</span>
+          </div>
+          <div class="dp-track"><div id="dp-fill" class="dp-fill"></div></div>
+        </div>
       </div>
 
       <div class="home-track-bar" id="track-selector"></div>
@@ -64,9 +77,23 @@
         </button>
       </div>
 
-      <div class="crate-bar">
-        <div class="crate-bar-title">PRIZE CRATES <span class="tiny-hint">(Win races to earn cards & upgrade cars)</span></div>
-        <div id="crate-slots" class="crate-slots"></div>
+      <div class="home-bottom-row">
+        <div class="crate-bar">
+          <div class="crate-bar-title">PRIZE CRATES <span class="tiny-hint">(Instant crate after every race!)</span></div>
+          <div id="crate-slots" class="crate-slots"></div>
+        </div>
+        <div class="progress-shortcuts">
+          <button id="btn-open-missions" class="prog-btn">
+            <span>🎯 MISSIONS</span>
+            <small id="missions-sub">3 Active</small>
+            <span id="missions-notif" class="notif-badge hidden">1</span>
+          </button>
+          <button id="btn-open-road" class="prog-btn road-btn">
+            <span>🏆 TROPHY ROAD</span>
+            <small id="road-sub">Next: 40 🏆</small>
+            <span id="road-notif" class="notif-badge hidden">1</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -272,6 +299,13 @@
           <div><small>WHEELIE</small><span id="res-wheelie">48m</span></div>
         </div>
         <div id="res-rewards" class="res-rewards"></div>
+        <div class="res-xp-wrap">
+          <div class="res-xp-top">
+            <span id="res-rank-label">RACER LVL 1</span>
+            <span id="res-xp-gain">+40 XP</span>
+          </div>
+          <div class="res-xp-track"><div id="res-xp-fill" class="res-xp-fill"></div></div>
+        </div>
         <div class="res-actions">
           <button id="btn-res-crate" class="btn-upgrade hidden">OPEN CRATE</button>
           <button id="btn-res-rematch" class="btn-primary">RACE AGAIN</button>
@@ -291,6 +325,22 @@
         </div>
         <div id="crate-rewards" class="crate-rewards hidden"></div>
         <button id="btn-crate-done" class="btn-primary hidden">CLAIM</button>
+      </div>
+    </section>
+
+    <!-- PROGRESSION MODAL (MISSIONS & TROPHY ROAD) -->
+    <section id="screen-progress" class="screen modal-screen">
+      <div class="modal-card progress-card">
+        <div class="modal-head">
+          <h2>PROGRESSION</h2>
+          <button id="btn-progress-close" class="icon-btn">✕</button>
+        </div>
+        <div class="prog-tabs">
+          <button id="tab-missions" class="prog-tab active">🎯 MISSIONS</button>
+          <button id="tab-road" class="prog-tab">🏆 TROPHY ROAD</button>
+        </div>
+        <div id="panel-missions" class="prog-list"></div>
+        <div id="panel-road" class="prog-list hidden"></div>
       </div>
     </section>
 
